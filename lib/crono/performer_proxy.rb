@@ -15,6 +15,8 @@ module Crono
       self
     end
 
+    # Guarded by `if @job`: once_per is only meaningful after #every has built
+    # the job, so calling it beforehand is a silent no-op rather than an error.
     def once_per(execution_interval)
       @job.execution_interval = execution_interval if @job
       self

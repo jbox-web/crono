@@ -1,5 +1,9 @@
 # frozen_string_literal: true
 
+# Fail fast: by default let an unhandled exception in ANY thread abort the whole
+# daemon rather than silently killing a single worker thread. Individual job
+# threads deliberately opt out of this (Thread.current.abort_on_exception = false
+# in Crono::Job#perform) so that one failing job cannot bring the process down.
 Thread.abort_on_exception = true
 
 module Crono
@@ -24,6 +28,9 @@ module Crono
 
 
     def run # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
+      # Self-pipe trick: a signal handler may only do async-signal-safe work, so
+      # it merely writes the signal name into this pipe. The main loop (#launch)
+      # reads it back and handles the signal in normal execution context.
       self_read, self_write = IO.pipe
 
       sigs = %w[INT TERM]

@@ -12,6 +12,11 @@ module Crono
       @on = parse_on(on) if on
     end
 
+    # Computes the next run time. A `within:` interval pushes the result into the
+    # allowed time-of-day window; `on:` aligns it to a weekday; `at:` fixes the
+    # hour/minute. With `since:` (the last run) it advances from that point,
+    # otherwise it uses the first upcoming occurrence. Never returns a past time:
+    # falls back to now when the computed time has already elapsed.
     def next(since: nil) # rubocop:disable Metrics/AbcSize, Metrics/MethodLength, Metrics/PerceivedComplexity
       if @interval
         if since
@@ -44,6 +49,8 @@ module Crono
 
     private
 
+      # First candidate run at the configured time-of-day: today if still in the
+      # future, otherwise one period from now.
       def initial_next
         next_time = initial_day.change(time_atts)
         return next_time if next_time.future?
@@ -51,6 +58,7 @@ module Crono
         @period.from_now.change(time_atts)
       end
 
+      # Like #initial_next but anchored to the configured weekday (@on).
       def initial_day
         return Time.zone.now unless @on
 
@@ -85,6 +93,8 @@ module Crono
         end
       end
 
+      # nil hour/min are dropped so #change leaves the current time-of-day
+      # untouched when `at:` was not configured.
       def time_atts
         { hour: @at_hour, min: @at_min }.compact
       end

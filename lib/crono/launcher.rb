@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 module Crono
+  # Launcher owns the daemon's long-running work threads and their lifecycle.
+  # #run spawns three threads and #stop tears them down:
+  #   - heartbeat: refreshes the process title every 5 seconds
+  #   - poller:    runs due jobs at their scheduled time
+  #   - socket:    answers UDP health checks (ping/pong) on the check port
   class Launcher
 
     include Util

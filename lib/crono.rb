@@ -11,7 +11,10 @@ require 'active_record'
 require 'active_support/all'
 require 'zeitwerk'
 
-# load zeitwerk
+# Load the gem through Zeitwerk. Two adjustments keep the loader consistent:
+#   - generators/ is ignored: Rails loads generators through its own mechanism
+#     and their file layout does not follow Zeitwerk's naming expectations.
+#   - cli.rb inflects to CLI (an acronym) instead of the default Cli.
 Zeitwerk::Loader.for_gem.tap do |loader|
   loader.ignore("#{__dir__}/generators")
   loader.inflector.inflect('cli' => 'CLI')
@@ -19,6 +22,8 @@ Zeitwerk::Loader.for_gem.tap do |loader|
 end
 
 module Crono
+  # Mount the Rails Engine (and its Web UI) only when running inside Rails. The
+  # daemon boots Rails itself later, so at gem-load time Rails may not be present.
   require_relative 'crono/engine' if defined?(Rails)
 
   mattr_accessor :logger

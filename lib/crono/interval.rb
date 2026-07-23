@@ -25,6 +25,9 @@ module Crono
 
     def within?(value)
       tod = value.is_a?(TimeOfDay) ? value : TimeOfDay.parse(value)
+      # from <= to is a same-day window. from > to wraps past midnight
+      # (e.g. 22:00-06:00), so membership becomes the union of [from, end-of-day)
+      # and [start-of-day, to).
       if @from <= @to
         tod >= @from && tod < @to
       else
