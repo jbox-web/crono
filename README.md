@@ -19,12 +19,13 @@ Crono is pure Ruby. It doesn't use Unix Cron and other platform-dependent things
 It persists job states to your database using Active Record. You have full control of jobs performing process.
 It's Ruby, so you can understand and modify it to fit your needs.
 
-![Web UI](https://github.com/plashchynski/crono/raw/master/examples/crono_web_ui.png)
+![Web UI](https://github.com/jbox-web/crono/raw/master/examples/crono_web_ui.png)
 
 
 ## Requirements
 
-Tested with latest MRI Ruby 2.5+, 2.6+, 2.7+, Rails 5.\*, and Rails 6.\*.
+Requires MRI Ruby >= 3.2 and Rails >= 7.0.
+Continuously tested against Ruby 3.2/3.3/3.4/4.0 and Rails 7.2, 8.0 and 8.1.
 Other versions are untested but might work fine.
 
 
@@ -171,6 +172,8 @@ crono usage:
 Usage: crono [options]
     -C, --cronotab PATH              Path to cronotab file (Default: config/cronotab.rb)
     -e, --environment ENV            Application environment (Default: development)
+    -p, --port PORT                  UDP check port (Default: 9261)
+    -v, --verbose                    Print more verbose output
 ```
 
 #### Run as a daemon
@@ -182,34 +185,25 @@ To run Crono as a daemon, please use systemd or supervisor.
 
 ## Web UI
 
-Crono comes with a Sinatra application that can display the current state of Crono jobs.
-Add `sinatra` and `haml` to your Gemfile
-
-```ruby
-gem 'haml'
-gem 'sinatra', require: nil
-```
-
-Add the following to your `config/routes.rb`:
+Crono ships a mountable Rails engine that displays the current state of Crono jobs.
+Mount it in your `config/routes.rb`:
 
 ```ruby
 Rails.application.routes.draw do
-  mount Crono::Web, at: '/crono'
+  mount Crono::Engine, at: '/crono'
   ...
 end
 ```
 
-Access management and other questions described in the [wiki](https://github.com/plashchynski/crono/wiki/Web-UI).
-
-#### Known issues
-
-For Rails 5, in case of the errors:
+The engine embeds no authentication: the dashboard exposes every job and its log
+(which may contain error backtraces and job output). Protect the mount point
+yourself, e.g. behind an authenticated constraint:
 
 ```ruby
-`require': cannot load such file -- rack/showexceptions (LoadError)
+authenticate :user, ->(u) { u.admin? } do
+  mount Crono::Engine, at: '/crono'
+end
 ```
-
-See the related issue [#52](https://github.com/plashchynski/crono/issues/52)
 
 
 ## Capistrano

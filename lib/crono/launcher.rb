@@ -59,6 +59,9 @@ module Crono
         loop do
           heartbeat
           sleep 5
+        rescue => e
+          logger.error("Heartbeat error: #{e.class}: #{e.message}")
+          sleep 5
         end
       end
 
@@ -69,7 +72,7 @@ module Crono
       end
 
 
-      def start_poller
+      def start_poller # rubocop:disable Metrics/AbcSize, Metrics/MethodLength
         loop do
           next_time, jobs = Crono.scheduler.next_jobs
           now = Time.zone.now
@@ -81,12 +84,20 @@ module Crono
           end
 
           jobs.each(&:perform)
+        rescue => e
+          # A transient failure (e.g. a dropped DB connection) must not tear down
+          # the whole daemon: log it and keep polling.
+          logger.error("Poller error: #{e.class}: #{e.message}")
+          logger.error(Array(e.backtrace).join("\n"))
+          sleep 1
         end
       end
 
 
       def start_socket
-        Socket.udp_server_loop(@check_port) do |msg, msg_src|
+        # Bind the health-check responder to loopback only: it is meant for
+        # local process supervision, not to be reachable from the network.
+        Socket.udp_server_loop('127.0.0.1', @check_port) do |msg, msg_src|
           resp = msg.chomp == 'ping' ? "pong\n" : msg
           msg_src.reply resp
         end

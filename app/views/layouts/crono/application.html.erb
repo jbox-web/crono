@@ -5,7 +5,7 @@
     <meta content="IE=edge" http-equiv="X-UA-Compatible"/>
     <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" name="viewport"/>
     <title>Crono Dashboard</title>
-    <%= stylesheet_link_tag 'https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css', media: "all" %>
+    <%= stylesheet_link_tag 'https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css', media: "all", integrity: "sha384-5KZdSYqynSzIjQGS2M1O3HW6HVDBjfNx0v5Y2eQuE3vvQ9NTiiPK9/GWc0yYCrgw", crossorigin: "anonymous" %>
     <%= csrf_meta_tags %>
     <style>
       nav {
@@ -50,7 +50,7 @@
       <footer class="page-footer blue-grey darken-2">
         <div class="footer-copyright blue-grey">
           Crono v<%= Crono::VERSION::STRING %>
-          <a class="right" href="https://github.com/plashchynski/crono" target="_blank">Documentation</a>
+          <a class="right" href="https://github.com/jbox-web/crono" target="_blank">Documentation</a>
         </div>
       </footer>
     </main>

@@ -75,17 +75,23 @@ RSpec.describe Crono::Period do
       end
 
       it "sets time to 'at' time as a string" do
-        time = 10.minutes.ago
-        at = [time.hour, time.min].join(':')
-        period = described_class.new(2.days, at: at)
-        expect(period.next.to_s).to eql(2.days.from_now.change(hour: time.hour, min: time.min).to_s)
+        # Frozen at midday so `10.minutes.ago` can't wrap past midnight and make
+        # today's `at` time land in the future.
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 34, 0)) do
+          time = 10.minutes.ago
+          at = [time.hour, time.min].join(':')
+          period = described_class.new(2.days, at: at)
+          expect(period.next.to_s).to eql(2.days.from_now.change(hour: time.hour, min: time.min).to_s)
+        end
       end
 
       it "sets time to 'at' time as a hash" do
-        time = 10.minutes.ago
-        at = { hour: time.hour, min: time.min }
-        period = described_class.new(2.days, at: at)
-        expect(period.next.to_s).to eql(2.days.from_now.change(at).to_s)
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 34, 0)) do
+          time = 10.minutes.ago
+          at = { hour: time.hour, min: time.min }
+          period = described_class.new(2.days, at: at)
+          expect(period.next.to_s).to eql(2.days.from_now.change(at).to_s)
+        end
       end
 
       it "raises error when 'at' is wrong" do
@@ -100,17 +106,26 @@ RSpec.describe Crono::Period do
         }.to raise_error(RuntimeError).with_message("period should be at least 1 day to use 'at' with specified hour")
       end
 
+      it 'raises error when period is less than 1 day with a Hash `at`' do
+        expect {
+          described_class.new(5.hours, at: { hour: 15, min: 30 })
+        }.to raise_error(RuntimeError).with_message("period should be at least 1 day to use 'at' with specified hour")
+      end
+
       it 'returns time in relation to last time' do
         period = described_class.new(2.days)
         expect(period.next(since: 1.day.ago).to_s).to eql(1.day.from_now.to_s)
       end
 
       it 'returns today time if it is first run and not too late' do
-        skip 'wtf?'
-        time = 10.minutes.from_now
-        at = { hour: time.hour, min: time.min }
-        period = described_class.new(2.days, at: at)
-        expect(period.next.utc.to_s).to eql(Time.zone.now.change(at).utc.to_s)
+        # Frozen at midday so `10.minutes.from_now` can't wrap past midnight and
+        # push today's `at` time into the past.
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 34, 0)) do
+          time = 10.minutes.from_now
+          at = { hour: time.hour, min: time.min }
+          period = described_class.new(2.days, at: at)
+          expect(period.next.utc.to_s).to eql(Time.zone.now.change(at).utc.to_s)
+        end
       end
     end
 

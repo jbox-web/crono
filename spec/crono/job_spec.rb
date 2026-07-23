@@ -129,6 +129,15 @@ RSpec.describe Crono::Job do
       job.save
       expect(job.send(:model).reload.log.lines.size).to be 50
     end
+
+    it 'caps the log at DEFAULT_LOG_LINES when no truncate_log given' do
+      lines = Crono::Job::DEFAULT_LOG_LINES + 10
+      log = (1..lines).map { |n| "line #{n}" }.join("\n")
+      job = described_class.new(TestJob, period, [])
+      job.send(:log, log)
+      job.save
+      expect(job.send(:model).reload.log.lines.size).to be Crono::Job::DEFAULT_LOG_LINES
+    end
   end
 
   describe '#load' do

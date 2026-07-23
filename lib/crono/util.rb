@@ -14,8 +14,8 @@ module Crono
       arr.each do |block|
         begin # rubocop:disable Style/RedundantBegin
           block.call
-        rescue ex => _e
-          raise ex if reraise
+        rescue => e
+          raise e if reraise
         end
       end
     end

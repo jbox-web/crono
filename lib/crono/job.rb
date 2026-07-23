@@ -5,6 +5,11 @@ module Crono
   class Job # rubocop:disable Metrics/ClassLength
     include Util
 
+    # Upper bound on the number of log lines persisted per job when no explicit
+    # `truncate_log` option is given. Prevents the crono_jobs.log column from
+    # growing without bound (and each save from reading back an ever-larger blob).
+    DEFAULT_LOG_LINES = 10_000
+
     attr_accessor :performer, :period, :job_args, :last_performed_at, :job_options,
                   :next_performed_at, :job_log, :job_logger, :healthy, :execution_interval
 
@@ -41,7 +46,13 @@ module Crono
       self.last_performed_at = Time.zone.now
       self.next_performed_at = period.next(since: last_performed_at)
 
-      Thread.new { perform_job }
+      # Isolate the job thread: a fatal error in a single job (including
+      # non-StandardError raised outside our rescue) must never abort the
+      # whole daemon via the global Thread.abort_on_exception setting.
+      Thread.new do
+        Thread.current.abort_on_exception = false
+        perform_job
+      end
     end
 
     def save
@@ -64,9 +75,8 @@ module Crono
       end
 
       def truncate_log(log)
-        return log.lines.last(job_options[:truncate_log]).join if job_options[:truncate_log]
-
-        log
+        limit = job_options[:truncate_log] || DEFAULT_LOG_LINES
+        log.lines.last(limit).join
       end
 
       def update_model
@@ -90,7 +100,7 @@ module Crono
         finished_time_sec = format('%.2f', Time.zone.now - last_performed_at)
         self.healthy = false
         log_error "Finished #{performer} in #{finished_time_sec} seconds with error: #{exception.message}"
-        log_error exception.backtrace.join("\n")
+        log_error Array(exception.backtrace).join("\n")
       end
 
       def handle_job_success
@@ -111,7 +121,12 @@ module Crono
       end
 
       def model
+        # find_or_create_by keeps the uniqueness validation meaningful, but under
+        # a multi-node race two daemons can both miss the row and both INSERT;
+        # the loser hits the unique index, so recover by re-finding the row.
         @model ||= Crono::CronoJob.find_or_create_by(job_id: job_id)
+      rescue ActiveRecord::RecordNotUnique
+        @model = Crono::CronoJob.find_by(job_id: job_id)
       end
 
       def perform_before_interval? # rubocop:disable Metrics/CyclomaticComplexity, Metrics/AbcSize, Metrics/MethodLength, Metrics/PerceivedComplexity

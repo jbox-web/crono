@@ -70,7 +70,7 @@ module Crono
       end
 
       def parse_at(at) # rubocop:disable Metrics/MethodLength
-        if @period < 1.day && (at.is_a? String || at[:hour]) # rubocop:disable Lint/RequireParentheses
+        if @period < 1.day && (at.is_a?(String) || (at.is_a?(Hash) && at[:hour]))
           raise "period should be at least 1 day to use 'at' with specified hour"
         end
 

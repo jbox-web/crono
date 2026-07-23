@@ -8,7 +8,7 @@ Gem::Specification.new do |s|
   s.platform    = Gem::Platform::RUBY
   s.authors     = ['Dzmitry Plashchynski']
   s.email       = ['plashchynski@gmail.com']
-  s.homepage    = 'https://github.com/plashchynski/crono'
+  s.homepage    = 'https://github.com/jbox-web/crono'
   s.summary     = 'Job scheduler for Rails'
   s.description = 'A time-based background job scheduler daemon (just like Cron) for Rails'
   s.license     = 'Apache-2.0'

@@ -1,11 +1,16 @@
 1.3.0 (to come)
 -----
-* Drop support of Rails 5.0.x
-* Drop support of Ruby 2.4
-* Bump required Ruby version to 2.5.0
+* Bump required Ruby version to 3.2 and Rails to 7.0 (tested on Rails 7.2/8.0/8.1)
 * Add Guard gem to ease testing
 * Remove support of daemon mode. Use systemd or supervisor to manage crono.
 * Integrate with systemd's watchdog and notification features
+* Fix `at:` validation being bypassed for the Hash form on sub-day periods
+* Fix `fire_event` masking lifecycle-hook errors with a NameError
+* Bound the persisted job log by default to avoid unbounded growth
+* Keep the poller/heartbeat loops alive across transient errors
+* Make job execution not able to abort the whole daemon
+* Recover from RecordNotUnique when two nodes create the same job row
+* Bind the UDP health-check port to loopback only
 
 1.2.0
 -----
