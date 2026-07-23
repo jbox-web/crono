@@ -52,4 +52,14 @@ RSpec.describe Crono::Util do
       expect(calls).to eq(%i[b a])
     end
   end
+
+  describe '#safe_thread' do
+    it 'runs the block in a thread named after the argument' do
+      seen_name = nil
+      thread = host.safe_thread('worker') { seen_name = Thread.current.name }
+      thread.join
+
+      expect(seen_name).to eq 'worker'
+    end
+  end
 end

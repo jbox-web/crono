@@ -22,6 +22,12 @@ RSpec.describe Crono::Job do
     it 'returns next performing time according to period' do
       expect(job.next).to eql period.next
     end
+
+    it 'returns the current time when the scheduled time has already passed' do
+      job.next_performed_at = 1.hour.ago
+
+      expect(job.next).to be_within(1.second).of(Time.zone.now)
+    end
   end
 
   describe '#perform' do
@@ -174,6 +180,28 @@ RSpec.describe Crono::Job do
       message = 'Test message'
       expect(job).to receive(:log).with(message, Logger::ERROR)
       job.send(:log_error, message)
+    end
+  end
+
+  describe '#model' do
+    it 'recovers by re-finding the row when a concurrent insert wins the race' do
+      existing = Crono::CronoJob.create!(job_id: job.job_id)
+      allow(Crono::CronoJob).to receive(:find_or_create_by)
+        .and_raise(ActiveRecord::RecordNotUnique)
+
+      expect(job.send(:model)).to eq existing
+    end
+  end
+
+  describe '#perform_before_interval?' do
+    it 'skips execution when another node performed within the interval' do
+      job.execution_interval = 5.minutes
+      record = Crono::CronoJob.find_or_create_by(job_id: job.job_id)
+      # Simulate another node having just run it: updated_at diverges from
+      # created_at and is more recent than the execution interval.
+      record.update_columns(updated_at: 1.minute.ago)
+
+      expect(job.send(:perform_before_interval?)).to be true
     end
   end
 end
