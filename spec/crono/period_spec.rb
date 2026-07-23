@@ -14,6 +14,11 @@ RSpec.describe Crono::Period do
         end
       expect(period.description).to eql(expected_description)
     end
+
+    it 'includes the interval when within is set' do
+      period = described_class.new(1.week, within: '08:00-16:00')
+      expect(period.description).to include('between 08:00 and 16:00 UTC')
+    end
   end
 
   describe '#next' do
@@ -152,6 +157,21 @@ RSpec.describe Crono::Period do
         Timecop.freeze(Time.zone.now.change(hour: 16, min: 10)) do
           period = described_class.new(1.hour, at: { min: 15 }, within: '23:00-07:00')
           expect(period.next.utc.to_s).to eql Time.zone.now.change(hour: 23, min: 15).utc.to_s
+        end
+      end
+
+      it 'advances from the last run into the interval when since is given' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 0, 0)) do
+          period = described_class.new(1.hour, within: '08:00-16:00')
+          expect(period.next(since: Time.zone.now).utc.to_s)
+            .to eql Time.zone.now.change(hour: 13, min: 0).utc.to_s
+        end
+      end
+
+      it 'returns the initial run directly when it already falls inside the interval' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 0, 0)) do
+          period = described_class.new(1.hour, within: '08:00-16:00')
+          expect(period.next.utc.to_s).to eql Time.zone.now.change(hour: 13, min: 0).utc.to_s
         end
       end
     end
