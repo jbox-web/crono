@@ -47,7 +47,7 @@ Rails autoloading does not cover them when the daemon boots outside the normal R
 
 ### Scheduling DSL
 
-`config/cronotab.rb` uses `Crono.perform(Performer, *args).every(period, at:, on:, within:).with_options(...).once_per(...)`.
+`config/cronotab.rb` uses `Crono.perform(Performer, *args).every(period, at:, on:, within:, aligned:).with_options(...).once_per(...)`.
 `Crono.perform` returns a `PerformerProxy` that builds a `Crono::Job` (wrapping a `Crono::Period`) and registers it
 on `Crono.scheduler`. A performer is any class with a `perform` method (Active Job classes work, but the `perform`
 must take no arguments unless args are passed through the DSL). Args are serialized with `JSON.generate`.
@@ -72,8 +72,13 @@ one node runs the job per interval.
 ### Period math
 
 `Crono::Period` computes the next run time from the frequency plus `at:` (hour/min), `on:` (weekday, requires period
->= 1 week), and `within:` (a time-of-day `Interval`, backed by `Crono::TimeOfDay`). These are the most logic-dense,
-edge-case-heavy classes — cover changes with `period_spec.rb`, `interval_spec.rb`-style specs, and `timecop`.
+>= 1 week), `within:` (a time-of-day `Interval`, backed by `Crono::TimeOfDay`), and `aligned:` (snaps sub-day periods
+onto clock boundaries instead of drifting from the daemon start time; anchored on the hour below 1 hour, on midnight
+above, and rejected with `ArgumentError` when combined with `at:` or when the period divides neither 1 hour nor 1 day).
+`aligned:` reaches the `within:` path through the optional `advance` argument of `Interval#next_within` — a change to
+one of the two branches of `Period#next` that forgets the other is silently ignored rather than raising. These are the
+most logic-dense, edge-case-heavy classes — cover changes with `period_spec.rb`, `interval_spec.rb`-style specs, and
+`timecop`.
 
 ### Rails Engine & Web UI
 

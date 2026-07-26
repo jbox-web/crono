@@ -35,9 +35,14 @@ module Crono
       end
     end
 
-    def next_within(time, period)
+    # Walks forward from `time` until the result falls inside the window.
+    # `advance` overrides how each step is taken — Period passes a lambda that
+    # jumps from one clock boundary to the next when `aligned:` is requested.
+    # It defaults to the relative arithmetic this method has always used, so
+    # existing callers (the method is public API) are unaffected.
+    def next_within(time, period, advance = nil)
       loop do
-        time = period.since(time)
+        time = advance ? advance.call(time) : period.since(time)
         break if within?(TimeOfDay.parse(time))
       end
       time

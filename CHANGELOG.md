@@ -4,6 +4,8 @@
 * Add Guard gem to ease testing
 * Remove support of daemon mode. Use systemd or supervisor to manage crono.
 * Integrate with systemd's watchdog and notification features
+* Add `aligned:` to snap sub-day periods onto clock boundaries instead of drifting
+  from the daemon start time, including inside a `within:` window
 * Fix `at:` validation being bypassed for the Hash form on sub-day periods
 * Fix `fire_event` masking lifecycle-hook errors with a NameError
 * Bound the persisted job log by default to avoid unbounded growth

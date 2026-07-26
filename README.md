@@ -137,6 +137,35 @@ The `at` can be a Hash:
 Crono.perform(TestJob).every 1.day, at: { hour: 12, min: 15 }
 ```
 
+By default a period without `at` is a relative offset from the previous run: a job
+declared `every 5.minutes` and started at 18:01:37 runs at 18:06:37, 18:11:37, and so
+on. Pass `aligned: true` to snap it onto clock boundaries instead, the way Unix cron
+does:
+
+```ruby
+Crono.perform(TestJob).every 5.minutes, aligned: true   # :00, :05, :10, ...
+Crono.perform(TestJob).every 2.hours, aligned: true     # 00:00, 02:00, 04:00, ...
+```
+
+Use it when something outside the daemon expects those exact instants — a Sentry cron
+monitor declared as `*/5 * * * *`, for instance, will report failures for check-ins that
+arrive at :06:37.
+
+Sub-hourly periods are anchored on the start of the hour and hourly ones on midnight.
+DST shifts are whole hours, so anchoring below the hour keeps the grid correct on
+transition days.
+
+`aligned` combines with `within`, in which case the job runs on the boundaries that fall
+inside the window:
+
+```ruby
+Crono.perform(TestJob).every 5.minutes, aligned: true, within: '08:00-20:00'
+```
+
+It raises `ArgumentError` when it cannot produce meaningful boundaries: combined with
+`at` (which already pins the run to the clock), with a period of 1 day or more (use `at`),
+or with a period dividing neither 1 hour nor 1 day, such as `7.minutes` or `5.hours`.
+
 You can schedule a job with arguments, which can contain objects that can be
 serialized using JSON.generate
 

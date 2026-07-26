@@ -19,6 +19,11 @@ RSpec.describe Crono::Period do
       period = described_class.new(1.week, within: '08:00-16:00')
       expect(period.description).to include('between 08:00 and 16:00 UTC')
     end
+
+    it 'reports the clock alignment when aligned is set' do
+      period = described_class.new(5.minutes, aligned: true)
+      expect(period.description).to eql('every 5 minutes aligned')
+    end
   end
 
   describe '#next' do
@@ -172,6 +177,156 @@ RSpec.describe Crono::Period do
         Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 0, 0)) do
           period = described_class.new(1.hour, within: '08:00-16:00')
           expect(period.next.utc.to_s).to eql Time.zone.now.change(hour: 13, min: 0).utc.to_s
+        end
+      end
+    end
+
+    context 'when not aligned' do
+      it 'keeps advancing by a relative offset from the last run' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 1, 37)) do
+          period = described_class.new(5.minutes)
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 18, 6, 37).to_s
+        end
+      end
+
+      it 'keeps advancing by a relative offset inside a within interval' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 7, 58, 12)) do
+          period = described_class.new(5.minutes, within: '08:00-20:00')
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 8, 3, 12).to_s
+        end
+      end
+    end
+
+    context 'when aligned' do
+      it 'raises when combined with at' do
+        expect { described_class.new(5.minutes, aligned: true, at: { min: 15 }) }
+          .to raise_error(ArgumentError)
+          .with_message("'aligned' cannot be combined with 'at': 'at' already aligns runs on the clock")
+      end
+
+      it 'raises when the period is 1 day or longer' do
+        expect { described_class.new(1.day, aligned: true) }
+          .to raise_error(ArgumentError)
+          .with_message("'aligned' requires a period shorter than 1 day; use 'at' for daily or longer periods")
+      end
+
+      it 'raises when the period divides neither 1 hour nor 1 day' do
+        expect { described_class.new(7.minutes, aligned: true) }
+          .to raise_error(ArgumentError)
+          .with_message("'aligned' requires a period dividing 1 hour or 1 day, got 7 minutes")
+      end
+
+      it 'raises for an hourly period that does not divide 1 day' do
+        expect { described_class.new(5.hours, aligned: true) }
+          .to raise_error(ArgumentError)
+          .with_message("'aligned' requires a period dividing 1 hour or 1 day, got 5 hours")
+      end
+
+      it 'snaps a 1 minute period to the next minute' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 1, 37)) do
+          period = described_class.new(1.minute, aligned: true)
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 18, 2, 0).to_s
+        end
+      end
+
+      it 'snaps a 5 minutes period to the next multiple of 5 in the hour' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 1, 37)) do
+          period = described_class.new(5.minutes, aligned: true)
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 18, 5, 0).to_s
+        end
+      end
+
+      it 'moves to the following boundary when since sits exactly on one' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 5, 0)) do
+          period = described_class.new(5.minutes, aligned: true)
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 18, 10, 0).to_s
+        end
+      end
+
+      it 'rolls a 15 minutes period over to the next hour' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 46, 12)) do
+          period = described_class.new(15.minutes, aligned: true)
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 19, 0, 0).to_s
+        end
+      end
+
+      it 'anchors a multi-hour period on midnight' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 1, 37)) do
+          period = described_class.new(2.hours, aligned: true)
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 20, 0, 0).to_s
+        end
+      end
+
+      it 'aligns the very first run too, before any job has been performed' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 18, 1, 37)) do
+          period = described_class.new(5.minutes, aligned: true)
+          expect(period.next.to_s).to eql Time.zone.local(2024, 6, 15, 18, 5, 0).to_s
+        end
+      end
+
+      it 'keeps sub-hourly boundaries correct across a spring-forward DST shift' do
+        Time.use_zone('Europe/Paris') do
+          Timecop.freeze(Time.zone.local(2024, 3, 31, 1, 52, 30)) do
+            period = described_class.new(15.minutes, aligned: true)
+            expect(period.next(since: Time.zone.now).to_s)
+              .to eql Time.zone.local(2024, 3, 31, 3, 0, 0).to_s
+          end
+        end
+      end
+
+    end
+
+    context 'when aligned within an interval' do
+      it 'snaps to the boundary that opens the window' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 7, 58, 12)) do
+          period = described_class.new(5.minutes, aligned: true, within: '08:00-20:00')
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 8, 0, 0).to_s
+        end
+      end
+
+      it 'walks to the next day when the window has closed' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 19, 58, 0)) do
+          period = described_class.new(5.minutes, aligned: true, within: '08:00-20:00')
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 16, 8, 0, 0).to_s
+        end
+      end
+
+      it 'aligns the very first run inside the window' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 7, 58, 12)) do
+          period = described_class.new(5.minutes, aligned: true, within: '08:00-20:00')
+          expect(period.next.to_s).to eql Time.zone.local(2024, 6, 15, 8, 0, 0).to_s
+        end
+      end
+
+      it 'returns the aligned initial run when it already falls inside the window' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 12, 1, 37)) do
+          period = described_class.new(5.minutes, aligned: true, within: '08:00-20:00')
+          expect(period.next.to_s).to eql Time.zone.local(2024, 6, 15, 12, 5, 0).to_s
+        end
+      end
+
+      it 'enters a window that wraps past midnight' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 21, 47, 10)) do
+          period = described_class.new(30.minutes, aligned: true, within: '22:00-06:00')
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 15, 22, 0, 0).to_s
+        end
+      end
+
+      it 'crosses midnight inside a wrapping window' do
+        Timecop.freeze(Time.zone.local(2024, 6, 15, 23, 47, 0)) do
+          period = described_class.new(30.minutes, aligned: true, within: '22:00-06:00')
+          expect(period.next(since: Time.zone.now).to_s)
+            .to eql Time.zone.local(2024, 6, 16, 0, 0, 0).to_s
         end
       end
     end
