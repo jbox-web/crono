@@ -3,7 +3,7 @@
 
 require_relative '../lib/crono'
 
-# rubocop:disable Style/StderrPuts
+# rubocop:disable-next Style/StderrPuts
 begin
   cli = Crono::CLI.instance
   cli.parse
@@ -16,4 +16,3 @@ rescue => e
   $stderr.puts e.backtrace.join("\n")
   exit 1
 end
-# rubocop:enable Style/StderrPuts

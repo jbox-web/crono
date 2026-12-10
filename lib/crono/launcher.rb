@@ -24,13 +24,12 @@ module Crono
     end
 
 
-    # rubocop:disable Performance/MethodObjectAsBlock
+    # rubocop:disable-next Performance/MethodObjectAsBlock
     def run
       @heartbeat = safe_thread('heartbeat', &method(:start_heartbeat))
       @poller    = safe_thread('poller', &method(:start_poller))
       @socket    = safe_thread('socket', &method(:start_socket))
     end
-    # rubocop:enable Performance/MethodObjectAsBlock
 
 
     def stop # rubocop:disable Metrics/MethodLength
