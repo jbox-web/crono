@@ -25,7 +25,7 @@ It's Ruby, so you can understand and modify it to fit your needs.
 ## Requirements
 
 Requires MRI Ruby >= 3.2 and Rails >= 7.0.
-Continuously tested against Ruby 3.2/3.3/3.4/4.0 and Rails 7.2, 8.0 and 8.1.
+Continuously tested against Ruby 3.2/3.3/3.4/4.0/head and Rails 7.2, 8.0 and 8.1.
 Other versions are untested but might work fine.
 
 
