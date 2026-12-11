@@ -13,6 +13,7 @@
 * Make job execution not able to abort the whole daemon
 * Recover from RecordNotUnique when two nodes create the same job row
 * Bind the UDP health-check port to loopback only
+* Freeze the version string so that a non-main Ractor can read it
 
 1.2.0
 -----
