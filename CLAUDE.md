@@ -21,7 +21,7 @@ Always use the project binstubs (`bin/rspec`, `bin/rubocop`, `bin/rake`, `bin/ap
 ### Multi-Rails testing (Appraisal)
 
 Supported Rails versions live in `Appraisals` and are materialized into `gemfiles/rails_8.1.gemfile`.
-CI runs the matrix Ruby 3.2–4.0 × Rails 8.1.
+CI runs the matrix Ruby 3.2–4.1 × Rails 8.1.
 
 - Run specs against a specific Rails: `bin/appraisal rails_8.1 rspec`
 - Or set the gemfile directly: `BUNDLE_GEMFILE=gemfiles/rails_8.1.gemfile bin/rspec`
